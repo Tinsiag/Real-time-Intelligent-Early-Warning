@@ -1,67 +1,81 @@
 <template>
   <div class="dashboard-container">
-    <el-row :gutter="20">
-      <el-col :span="6">
-        <el-card shadow="hover" class="stat-card">
-          <template #header>
-            <div class="clearfix">
-              <span>总设备数</span>
-            </div>
-          </template>
-          <div class="stat-value">{{ appStore.totalDevices }}</div>
-        </el-card>
-      </el-col>
-      <el-col :span="6">
-        <el-card shadow="hover" class="stat-card">
-          <template #header>
-            <div class="clearfix">
-              <span>在线设备</span>
-            </div>
-          </template>
-          <div class="stat-value" style="color: #67C23A">{{ appStore.onlineDevices }}</div>
-        </el-card>
-      </el-col>
-      <el-col :span="6">
-        <el-card shadow="hover" class="stat-card">
-          <template #header>
-            <div class="clearfix">
-              <span>在线率</span>
-            </div>
-          </template>
-          <div class="stat-value" style="color: #E6A23C">{{ appStore.onlineRate }}%</div>
-        </el-card>
-      </el-col>
-      <el-col :span="6">
-        <el-card shadow="hover" class="stat-card">
-          <template #header>
-            <div class="clearfix">
-              <span>当前预警数</span>
-            </div>
-          </template>
-          <div class="stat-value" style="color: #F56C6C">{{ pendingAlerts }}</div>
-        </el-card>
-      </el-col>
-    </el-row>
-
-    <el-row :gutter="20" style="margin-top: 20px;">
-      <el-col :span="12">
-        <el-card shadow="hover">
+    <!-- 上半部分：3D 监测视图 (16:9 比例) -->
+    <el-row style="margin-bottom: 20px;">
+      <el-col :span="24">
+        <el-card shadow="hover" :body-style="{ padding: 0 }">
           <template #header>
             <div class="clearfix">
               <span>3D 监测视图</span>
             </div>
           </template>
-          <div id="earthChart" style="height: 400px;"></div>
+          <div class="iframe-container">
+            <iframe src="https://admin.sovitjs.com/publish_3d/4074989318135873537" frameborder="0" allowfullscreen></iframe>
+          </div>
         </el-card>
       </el-col>
+    </el-row>
+
+    <!-- 下半部分：统计数据与图表 -->
+    <el-row :gutter="20">
+      <!-- 左下：四个指标卡片 -->
       <el-col :span="12">
-        <el-card shadow="hover">
+        <el-row :gutter="20" style="margin-bottom: 20px;">
+          <el-col :span="12">
+            <el-card shadow="hover" class="stat-card">
+              <template #header>
+                <div class="clearfix">
+                  <span>总设备数</span>
+                </div>
+              </template>
+              <div class="stat-value">{{ appStore.totalDevices }}</div>
+            </el-card>
+          </el-col>
+          <el-col :span="12">
+            <el-card shadow="hover" class="stat-card">
+              <template #header>
+                <div class="clearfix">
+                  <span>在线设备</span>
+                </div>
+              </template>
+              <div class="stat-value" style="color: #67C23A">{{ appStore.onlineDevices }}</div>
+            </el-card>
+          </el-col>
+        </el-row>
+        
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-card shadow="hover" class="stat-card">
+              <template #header>
+                <div class="clearfix">
+                  <span>在线率</span>
+                </div>
+              </template>
+              <div class="stat-value" style="color: #E6A23C">{{ appStore.onlineRate }}%</div>
+            </el-card>
+          </el-col>
+          <el-col :span="12">
+            <el-card shadow="hover" class="stat-card">
+              <template #header>
+                <div class="clearfix">
+                  <span>当前预警数</span>
+                </div>
+              </template>
+              <div class="stat-value" style="color: #F56C6C">{{ pendingAlerts }}</div>
+            </el-card>
+          </el-col>
+        </el-row>
+      </el-col>
+
+      <!-- 右下：磁场强度趋势 -->
+      <el-col :span="12">
+        <el-card shadow="hover" style="height: 100%; display: flex; flex-direction: column;" :body-style="{ flex: 1, padding: '10px' }">
           <template #header>
             <div class="clearfix">
               <span>磁场强度趋势</span>
             </div>
           </template>
-          <div id="magneticChart" style="height: 400px;"></div>
+          <div id="magneticChart" style="width: 100%; height: 300px;"></div>
         </el-card>
       </el-col>
     </el-row>
@@ -72,74 +86,13 @@
 import { onMounted, onUnmounted, computed, nextTick } from 'vue'
 import { useAppStore } from '@/store/app'
 import * as echarts from 'echarts'
-import 'echarts-gl'
 
 const appStore = useAppStore()
 
 const pendingAlerts = computed(() => appStore.alerts.filter(a => a.status === 'pending').length)
 
-let earthChartInstance: echarts.ECharts | null = null
 let magneticChartInstance: echarts.ECharts | null = null
 let timer: ReturnType<typeof setInterval>
-
-const initEarthChart = () => {
-  const chartDom = document.getElementById('earthChart')
-  if (!chartDom) return
-  earthChartInstance = echarts.init(chartDom)
-  
-  const pointsData = appStore.devices.map(d => {
-    // Determine color based on alerts
-    const hasPendingAlert = appStore.alerts.some(a => a.deviceSn === d.sn && a.status === 'pending')
-    return {
-      value: [d.lng, d.lat, 1], // lon, lat, value
-      itemStyle: {
-        color: hasPendingAlert ? '#ff0000' : '#00ff00'
-      }
-    }
-  })
-
-  const option = {
-    backgroundColor: '#000',
-    globe: {
-      baseTexture: 'https://cdn.jsdelivr.net/gh/apache/echarts-website@asf-site/examples/data-gl/asset/earth.jpg',
-      heightTexture: 'https://cdn.jsdelivr.net/gh/apache/echarts-website@asf-site/examples/data-gl/asset/bathymetry_bw_composite_4k.jpg',
-      displacementScale: 0.04,
-      shading: 'realistic',
-      environment: 'https://cdn.jsdelivr.net/gh/apache/echarts-website@asf-site/examples/data-gl/asset/starfield.jpg',
-      realisticMaterial: {
-        roughness: 0.9
-      },
-      postEffect: {
-        enable: true
-      },
-      light: {
-        main: {
-          intensity: 5,
-          shadow: true
-        },
-        ambientCubemap: {
-          texture: 'https://cdn.jsdelivr.net/gh/apache/echarts-website@asf-site/examples/data-gl/asset/pisa.hdr',
-          diffuseIntensity: 0.2
-        }
-      },
-      viewControl: {
-        autoRotate: true,
-        targetCoord: [103.8, 30.6] // Center to approximate region
-      }
-    },
-    series: [{
-      type: 'scatter3D',
-      coordinateSystem: 'globe',
-      symbolSize: 10,
-      itemStyle: {
-        opacity: 1
-      },
-      data: pointsData
-    }]
-  }
-
-  earthChartInstance.setOption(option)
-}
 
 const initMagneticChart = () => {
   const chartDom = document.getElementById('magneticChart')
@@ -236,18 +189,15 @@ const initMagneticChart = () => {
 
 onMounted(async () => {
   await nextTick()
-  initEarthChart()
   initMagneticChart()
 
   window.addEventListener('resize', () => {
-    earthChartInstance?.resize()
     magneticChartInstance?.resize()
   })
 })
 
 onUnmounted(() => {
   clearInterval(timer)
-  earthChartInstance?.dispose()
   magneticChartInstance?.dispose()
 })
 
@@ -264,5 +214,21 @@ onUnmounted(() => {
   font-size: 32px;
   font-weight: bold;
   color: #409EFF;
+}
+/* 16:9 iframe 容器 */
+.iframe-container {
+  position: relative;
+  width: 100%;
+  padding-bottom: 56.25%; /* 16:9 Aspect Ratio */
+  height: 0;
+  overflow: hidden;
+}
+.iframe-container iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 </style>
