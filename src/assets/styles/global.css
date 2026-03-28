@@ -1,0 +1,60 @@
+/* global styles */
+body, html {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: linear-gradient(to bottom, #3c7051, #18271d);
+  background-attachment: fixed;
+  color: #fff;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+}
+
+/* 全局覆盖 Element Plus 卡片样式以适应暗黑科技风 */
+.el-card {
+  background: rgba(24, 39, 29, 0.6) !important;
+  border: 1px solid rgba(60, 112, 81, 0.5) !important;
+  color: #fff !important;
+  backdrop-filter: blur(10px);
+}
+
+.el-card__header {
+  border-bottom: 1px solid rgba(60, 112, 81, 0.5) !important;
+  color: #a0d8b3 !important;
+  font-weight: bold;
+}
+
+.el-table {
+  background-color: transparent !important;
+  color: #eee !important;
+}
+
+.el-table th.el-table__cell {
+  background-color: rgba(60, 112, 81, 0.3) !important;
+  border-bottom: 1px solid rgba(60, 112, 81, 0.5) !important;
+  color: #a0d8b3;
+}
+
+.el-table tr {
+  background-color: transparent !important;
+}
+
+.el-table td.el-table__cell, .el-table th.el-table__cell.is-leaf {
+  border-bottom: 1px solid rgba(60, 112, 81, 0.3) !important;
+}
+
+.el-table--enable-row-hover .el-table__body tr:hover>td.el-table__cell {
+  background-color: rgba(60, 112, 81, 0.5) !important;
+}
+
+.el-table::before {
+  display: none;
+}
+
